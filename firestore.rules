@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public storefront reads
+    match /categories/{docId} {
+      allow read: if true;
+      allow write: if true; // TODO: tighten with admin auth or rules before scaling publicly
+    }
+    match /products/{docId} {
+      allow read: if true;
+      allow write: if true; // TODO: tighten with admin auth or rules before scaling publicly
+    }
+    match /announcements/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
+    match /hero_settings/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
+    match /reviews/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
+    // Guest order placement & order confirmation lookup
+    match /orders/{orderNumber} {
+      allow read, create, update: if true;
+      allow delete: if false;
+    }
+    match /custom_cake_requests/{docId} {
+      allow read, create: if true;
+    }
+  }
+}
