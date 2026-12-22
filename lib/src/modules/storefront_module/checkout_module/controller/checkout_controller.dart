@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -101,7 +103,11 @@ class CheckoutController extends GetxController {
     isSubmitting.value = true;
     try {
       final now = DateTime.now();
-      final suffix = now.millisecondsSinceEpoch.toString().substring(8);
+      // Random, unguessable suffix: order pages are readable by anyone who knows the number.
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      final rng = Random.secure();
+      final suffix =
+          List.generate(8, (_) => chars[rng.nextInt(chars.length)]).join();
       final orderNumber = 'BB-${now.year}-$suffix';
 
       final order = OrderModel(
