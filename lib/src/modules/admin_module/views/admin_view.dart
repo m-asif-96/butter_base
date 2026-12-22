@@ -82,13 +82,15 @@ class AdminView extends GetView<AdminController> {
                           icon: const Icon(Icons.storefront_outlined, size: 17),
                           label: Text(isDesktop ? 'Storefront' : 'Store'),
                         ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          tooltip: 'Sign out',
-                          onPressed: () =>
-                              Get.find<AdminAuthService>().signOut(),
-                          icon: const Icon(Icons.logout_rounded),
-                        ),
+                        if (Get.isRegistered<AdminAuthService>()) ...[
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: 'Sign out',
+                            onPressed: () =>
+                                Get.find<AdminAuthService>().signOut(),
+                            icon: const Icon(Icons.logout_rounded),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -10,6 +10,7 @@ import '../../../../core/models/order_model.dart';
 import '../../../../core/models/storefront_models.dart';
 import '../../../../core/routes/app_pages.dart';
 import '../../../../core/services/api_client/repository/i_api_repository.dart';
+import '../../../../core/utils/delivery_schedule.dart';
 
 /// State, validation & order placement for Butter Base Checkout (`/checkout`).
 class CheckoutController extends GetxController {
@@ -26,6 +27,11 @@ class CheckoutController extends GetxController {
   final addressController = TextEditingController();
   final cityController = TextEditingController();
   final deliveryNoteController = TextEditingController();
+  final giftNoteController = TextEditingController();
+
+  final selectedDate = Rxn<DateTime>();
+  final selectedSlot = RxnString();
+  final scheduleError = ''.obs;
 
   final isLoading = true.obs;
   final isSubmitting = false.obs;
@@ -39,10 +45,52 @@ class CheckoutController extends GetxController {
   double get deliveryFee => subtotal == 0 || subtotal >= 5000 ? 0 : 250;
   double get total => subtotal + deliveryFee;
 
+  List<DateTime> get availableDates =>
+      DeliverySchedule.availableDates(hasCustomCake: cart.hasCustomCake);
+
+  List<DeliverySlot> get availableSlots {
+    final d = selectedDate.value;
+    if (d == null) return const [];
+    return DeliverySchedule.slotsFor(d, hasCustomCake: cart.hasCustomCake);
+  }
+
+  void selectDate(DateTime d) {
+    selectedDate.value = d;
+    if (!availableSlots.any((s) => s.label == selectedSlot.value)) {
+      selectedSlot.value = null;
+    }
+    scheduleError.value = '';
+  }
+
+  void selectSlot(String label) {
+    selectedSlot.value = label;
+    scheduleError.value = '';
+  }
+
+  /// Re-checks the chosen date/slot right before ordering (time may have passed).
+  bool _validateSchedule() {
+    final d = selectedDate.value;
+    final slot = selectedSlot.value;
+    if (d == null || slot == null) {
+      scheduleError.value = 'Please choose a delivery date and time slot.';
+      return false;
+    }
+    if (!availableSlots.any((s) => s.label == slot)) {
+      scheduleError.value = cart.hasCustomCake
+          ? 'Custom cakes need ${DeliverySchedule.customCakeLeadHours} hours notice. Please pick a later slot.'
+          : 'That slot is no longer available. Please pick another.';
+      selectedSlot.value = null;
+      return false;
+    }
+    return true;
+  }
+
   @override
   void onInit() {
     super.onInit();
     _loadShell();
+    final dates = availableDates;
+    if (dates.isNotEmpty) selectDate(dates.first);
   }
 
   Future<void> _loadShell() async {
@@ -98,7 +146,9 @@ class CheckoutController extends GetxController {
       );
       return;
     }
-    if (!(formKey.currentState?.validate() ?? false)) return;
+    final formOk = formKey.currentState?.validate() ?? false;
+    final scheduleOk = _validateSchedule();
+    if (!formOk || !scheduleOk) return;
 
     isSubmitting.value = true;
     try {
@@ -118,6 +168,9 @@ class CheckoutController extends GetxController {
         address: addressController.text.trim(),
         city: cityController.text.trim(),
         deliveryNote: deliveryNoteController.text.trim(),
+        deliveryDate: DeliverySchedule.isoDate(selectedDate.value!),
+        deliverySlot: selectedSlot.value!,
+        giftNote: giftNoteController.text.trim(),
         paymentMethod: paymentMethod.value,
         purchasePopupConsent: purchasePopupConsent.value,
         items: cart.items
@@ -125,10 +178,13 @@ class CheckoutController extends GetxController {
               (item) => OrderItemModel(
                 productId: item.product.id,
                 nameSnapshot: item.product.name,
-                priceSnapshot: item.product.effectivePrice,
+                priceSnapshot: item.unitPrice,
                 quantity: item.quantity,
                 imageUrl: item.product.imageUrl,
                 customNote: item.customNote,
+                variantLabel: item.variant?.label,
+                flavour: item.flavour,
+                cakeMessage: item.cakeMessage,
               ),
             )
             .toList(),
@@ -179,6 +235,7 @@ class CheckoutController extends GetxController {
     addressController.dispose();
     cityController.dispose();
     deliveryNoteController.dispose();
+    giftNoteController.dispose();
     super.onClose();
   }
 }

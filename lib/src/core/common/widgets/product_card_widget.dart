@@ -226,7 +226,9 @@ class _ProductCardWidgetState extends State<ProductCardWidget> {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
-                                AppFormatters.price(p.effectivePrice),
+                                p.hasVariants
+                                    ? 'From ${AppFormatters.price(p.fromPrice)}'
+                                    : AppFormatters.price(p.effectivePrice),
                                 style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,

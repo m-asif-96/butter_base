@@ -193,8 +193,17 @@ class AdminOrdersTab extends StatelessWidget {
                   _infoBlock('Phone / WhatsApp', order.phone),
                   _infoBlock('Address', '${order.address}, ${order.city}'),
                   _infoBlock('Payment Method', order.paymentMethodLabel),
+                  if (order.deliveryDate.isNotEmpty)
+                    _infoBlock(
+                      'Delivery',
+                      '${order.deliveryDate}  •  ${order.deliverySlot}',
+                    ),
                 ],
               ),
+              if (order.giftNote.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _infoBlock('Gift Note', order.giftNote),
+              ],
               if (order.deliveryNote.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _infoBlock('Delivery Note', order.deliveryNote),
@@ -224,15 +233,25 @@ class AdminOrdersTab extends StatelessWidget {
                       ),
                       items: const [
                         DropdownMenuItem(
-                            value: 'pending', child: Text('Pending')),
+                          value: 'pending',
+                          child: Text('Pending'),
+                        ),
                         DropdownMenuItem(
-                            value: 'confirmed', child: Text('Confirmed')),
+                          value: 'confirmed',
+                          child: Text('Confirmed'),
+                        ),
                         DropdownMenuItem(
-                            value: 'baking', child: Text('Baking')),
+                          value: 'baking',
+                          child: Text('Baking'),
+                        ),
                         DropdownMenuItem(
-                            value: 'delivered', child: Text('Delivered')),
+                          value: 'delivered',
+                          child: Text('Delivered'),
+                        ),
                         DropdownMenuItem(
-                            value: 'cancelled', child: Text('Cancelled')),
+                          value: 'cancelled',
+                          child: Text('Cancelled'),
+                        ),
                       ],
                       onChanged: (v) {
                         if (v != null) {
@@ -251,7 +270,9 @@ class AdminOrdersTab extends StatelessWidget {
                       ),
                       items: const [
                         DropdownMenuItem(
-                            value: 'unpaid', child: Text('Unpaid')),
+                          value: 'unpaid',
+                          child: Text('Unpaid'),
+                        ),
                         DropdownMenuItem(value: 'paid', child: Text('Paid')),
                       ],
                       onChanged: (v) {
@@ -298,6 +319,23 @@ class AdminOrdersTab extends StatelessWidget {
                                 color: AppColors.textMuted,
                               ),
                             ),
+                            if (item.optionsLabel.isNotEmpty)
+                              Text(
+                                item.optionsLabel,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.strawberry,
+                                ),
+                              ),
+                            if ((item.cakeMessage ?? '').isNotEmpty)
+                              Text(
+                                'On cake: "${item.cakeMessage}"',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.espresso,
+                                ),
+                              ),
                             if (item.customNote != null &&
                                 item.customNote!.isNotEmpty)
                               Container(

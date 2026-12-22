@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'product_search_delegate.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -176,6 +178,16 @@ class StoreHeaderWidget extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                             ],
+                            IconButton(
+                              tooltip: 'Search',
+                              onPressed: () =>
+                                  ProductSearchDelegate.open(context),
+                              icon: const Icon(
+                                Iconsax.search_normal_1_copy,
+                                color: AppColors.espresso,
+                                size: 22,
+                              ),
+                            ),
                             Obx(() {
                               final count = cartController.totalCount;
                               return InkWell(

@@ -327,31 +327,34 @@ class ProductDetailView extends GetView<ProductDetailController> {
           ),
         ),
         const SizedBox(height: 14),
-        Wrap(
-          spacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              AppFormatters.price(product.effectivePrice),
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: product.isOnSale
-                    ? AppColors.cherryRed
-                    : AppColors.espresso,
-              ),
-            ),
-            if (product.isOnSale)
+        Obx(() {
+          final compare = controller.currentComparePrice;
+          return Wrap(
+            spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
               Text(
-                AppFormatters.price(product.price),
-                style: const TextStyle(
-                  fontSize: 17,
-                  color: AppColors.textMuted,
-                  decoration: TextDecoration.lineThrough,
+                AppFormatters.price(controller.currentPrice),
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: compare != null
+                      ? AppColors.cherryRed
+                      : AppColors.espresso,
                 ),
               ),
-          ],
-        ),
+              if (compare != null)
+                Text(
+                  AppFormatters.price(compare),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    color: AppColors.textMuted,
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+            ],
+          );
+        }),
         const SizedBox(height: 10),
         Wrap(
           spacing: 12,
@@ -411,9 +414,68 @@ class ProductDetailView extends GetView<ProductDetailController> {
             height: 1.62,
           ),
         ),
+        if (product.hasVariants) ...[
+          const SizedBox(height: 22),
+          _optionLabel('Choose Size'),
+          Obx(
+            () => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final v in product.variants)
+                  ChoiceChip(
+                    label: Text('${v.label}  •  ${AppFormatters.price(v.effectivePrice)}'),
+                    selected: controller.selectedVariant.value == v,
+                    onSelected: (_) => controller.selectVariant(v),
+                    selectedColor: AppColors.butterTint,
+                    side: BorderSide(
+                      color: controller.selectedVariant.value == v
+                          ? AppColors.butterGold
+                          : AppColors.border,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (product.flavours.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          _optionLabel('Choose Flavour'),
+          Obx(
+            () => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final f in product.flavours)
+                  ChoiceChip(
+                    label: Text(f),
+                    selected: controller.selectedFlavour.value == f,
+                    onSelected: (_) => controller.selectFlavour(f),
+                    selectedColor: AppColors.butterTint,
+                    side: BorderSide(
+                      color: controller.selectedFlavour.value == f
+                          ? AppColors.butterGold
+                          : AppColors.border,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (product.allowsCakeMessage) ...[
+          const SizedBox(height: 18),
+          _optionLabel('Message on Cake (free)'),
+          TextField(
+            controller: controller.cakeMessageController,
+            maxLength: 40,
+            decoration: const InputDecoration(
+              hintText: 'e.g. Happy Birthday Ayesha!',
+            ),
+          ),
+        ],
         const SizedBox(height: 22),
         const Text(
-          'Optional Message / Special Note',
+          'Optional Special Note',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
@@ -426,7 +488,7 @@ class ProductDetailView extends GetView<ProductDetailController> {
           maxLines: 2,
           decoration: const InputDecoration(
             hintText:
-                'e.g. "Happy Birthday Ayesha!" or allergies / ribbon color note',
+                'e.g. allergies, ribbon colour, candles',
           ),
         ),
         const SizedBox(height: 22),
@@ -623,6 +685,18 @@ class ProductDetailView extends GetView<ProductDetailController> {
       ),
     );
   }
+  Widget _optionLabel(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.espresso,
+          ),
+        ),
+      );
+
 }
 
 class _GuaranteeRow extends StatelessWidget {

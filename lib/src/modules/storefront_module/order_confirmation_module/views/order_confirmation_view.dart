@@ -192,6 +192,23 @@ class OrderConfirmationView extends GetView<OrderConfirmationController> {
                                 color: AppColors.textMuted,
                               ),
                             ),
+                            if (item.optionsLabel.isNotEmpty)
+                              Text(
+                                item.optionsLabel,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.strawberry,
+                                ),
+                              ),
+                            if ((item.cakeMessage ?? '').isNotEmpty)
+                              Text(
+                                'On cake: "${item.cakeMessage}"',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.espresso,
+                                ),
+                              ),
                             if (item.customNote != null &&
                                 item.customNote!.isNotEmpty)
                               Padding(
@@ -299,6 +316,33 @@ class OrderConfirmationView extends GetView<OrderConfirmationController> {
                       ],
                     ),
                   ),
+                  if (order.deliveryDate.isNotEmpty)
+                    SizedBox(
+                      width: 240,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'DELIVERY',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.2,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${order.deliveryDate}\n${order.deliverySlot}',
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              color: AppColors.espresso,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ],

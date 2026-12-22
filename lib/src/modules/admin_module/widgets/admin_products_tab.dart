@@ -220,7 +220,8 @@ class AdminProductsTab extends StatelessWidget {
     ProductModel? existing,
   ) async {
     final cats = controller.categories;
-    var selectedCatId = existing?.categoryId ?? (cats.isNotEmpty ? cats.first.id : '');
+    var selectedCatId =
+        existing?.categoryId ?? (cats.isNotEmpty ? cats.first.id : '');
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final skuCtrl = TextEditingController(text: existing?.sku ?? '');
     final priceCtrl = TextEditingController(
@@ -239,6 +240,19 @@ class AdminProductsTab extends StatelessWidget {
       text: existing?.imageUrl ?? 'assets/images/cat_cupcakes.jpg',
     );
     final descCtrl = TextEditingController(text: existing?.description ?? '');
+    final sizesCtrl = TextEditingController(
+      text: (existing?.variants ?? [])
+          .map(
+            (v) =>
+                '${v.label} = ${v.price.round()}'
+                '${v.isOnSale ? ' / ${v.salePrice!.round()}' : ''}',
+          )
+          .join(', '),
+    );
+    final flavoursCtrl = TextEditingController(
+      text: (existing?.flavours ?? []).join(', '),
+    );
+    var allowsCakeMessage = existing?.allowsCakeMessage ?? false;
     var isFeatured = existing?.isFeatured ?? false;
     var isNewArrival = existing?.isNewArrival ?? true;
 
@@ -343,21 +357,25 @@ class AdminProductsTab extends StatelessWidget {
                             child: TextField(
                               controller: imageCtrl,
                               decoration: const InputDecoration(
-                                labelText: 'Image URL (Firebase Storage / asset)',
+                                labelText:
+                                    'Image URL (Firebase Storage / asset)',
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           OutlinedButton.icon(
                             onPressed: () async {
-                              final url = await controller
-                                  .pickAndUploadImage('products');
+                              final url = await controller.pickAndUploadImage(
+                                'products',
+                              );
                               if (url != null) {
                                 setDialogState(() => imageCtrl.text = url);
                               }
                             },
-                            icon: const Icon(Icons.cloud_upload_outlined,
-                                size: 17),
+                            icon: const Icon(
+                              Icons.cloud_upload_outlined,
+                              size: 17,
+                            ),
                             label: const Text('Upload'),
                           ),
                         ],
@@ -370,7 +388,36 @@ class AdminProductsTab extends StatelessWidget {
                           labelText: 'Description',
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: sizesCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Sizes (optional)',
+                          hintText: '1 lb = 2500, 2 lb = 4500 / 4200',
+                          helperText:
+                              'Format: label = price (or label = price / sale price), comma separated',
+                          helperMaxLines: 2,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: flavoursCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Flavours (optional)',
+                          hintText: 'Chocolate, Vanilla, Red Velvet, Eggless',
+                        ),
+                      ),
+                      CheckboxListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Customer can add a message on the cake',
+                        ),
+                        value: allowsCakeMessage,
+                        onChanged: (v) => setDialogState(
+                          () => allowsCakeMessage = v ?? false,
+                        ),
+                      ),
                       CheckboxListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -399,21 +446,31 @@ class AdminProductsTab extends StatelessWidget {
                 ElevatedButton(
                   onPressed: () {
                     final name = nameCtrl.text.trim();
-                    final price = double.tryParse(priceCtrl.text.trim()) ?? 0;
+                    final variants = _parseSizes(sizesCtrl.text);
+                    var price = double.tryParse(priceCtrl.text.trim()) ?? 0;
+                    // With sizes, the base price defaults to the smallest size.
+                    if (price <= 0 && variants.isNotEmpty) {
+                      price = variants
+                          .map((v) => v.price)
+                          .reduce((a, b) => a < b ? a : b);
+                    }
                     if (name.isEmpty || price <= 0) return;
 
                     final cat = cats.firstWhere(
                       (c) => c.id == selectedCatId,
                       orElse: () => cats.first,
                     );
-                    final slug = existing?.slug ??
-                        name
-                            .toLowerCase()
-                            .replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+                    final slug =
+                        existing?.slug ??
+                        name.toLowerCase().replaceAll(
+                          RegExp(r'[^a-z0-9]+'),
+                          '-',
+                        );
 
                     controller.saveProduct(
                       ProductModel(
-                        id: existing?.id ??
+                        id:
+                            existing?.id ??
                             'p-${DateTime.now().millisecondsSinceEpoch}',
                         categoryId: cat.id,
                         categorySlug: cat.slug,
@@ -427,6 +484,14 @@ class AdminProductsTab extends StatelessWidget {
                         salePrice: double.tryParse(saleCtrl.text.trim()),
                         stock: int.tryParse(stockCtrl.text.trim()) ?? 0,
                         imageUrl: imageCtrl.text.trim(),
+                        galleryUrls: existing?.galleryUrls ?? const [],
+                        variants: variants,
+                        flavours: flavoursCtrl.text
+                            .split(',')
+                            .map((f) => f.trim())
+                            .where((f) => f.isNotEmpty)
+                            .toList(),
+                        allowsCakeMessage: allowsCakeMessage,
                         description: descCtrl.text.trim(),
                         isFeatured: isFeatured,
                         isNewArrival: isNewArrival,
@@ -445,5 +510,29 @@ class AdminProductsTab extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Parses "1 lb = 2500, 2 lb = 4500 / 4200" into variants; skips bad entries.
+  static List<ProductVariant> _parseSizes(String raw) {
+    final out = <ProductVariant>[];
+    for (final part in raw.split(',')) {
+      final kv = part.split('=');
+      if (kv.length != 2) continue;
+      final label = kv[0].trim();
+      final prices = kv[1]
+          .split('/')
+          .map((x) => double.tryParse(x.trim()))
+          .toList();
+      final price = prices.isNotEmpty ? prices[0] : null;
+      if (label.isEmpty || price == null || price <= 0) continue;
+      out.add(
+        ProductVariant(
+          label: label,
+          price: price,
+          salePrice: prices.length > 1 ? prices[1] : null,
+        ),
+      );
+    }
+    return out;
   }
 }

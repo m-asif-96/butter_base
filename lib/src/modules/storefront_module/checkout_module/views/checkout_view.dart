@@ -8,7 +8,9 @@ import '../../../../core/common/widgets/store_footer_widget.dart';
 import '../../../../core/common/widgets/store_header_widget.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/utils/delivery_schedule.dart';
 import '../../../../core/utils/formatters.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/utils/responsive_layout.dart';
 import '../../home_module/widgets/mobile_nav_drawer.dart';
 import '../controller/checkout_controller.dart';
@@ -248,13 +250,15 @@ class CheckoutView extends GetView<CheckoutController> {
                 controller: controller.deliveryNoteController,
                 maxLines: 2,
                 decoration: const InputDecoration(
-                  labelText: 'Delivery Instructions / Preferred Date (optional)',
+                  labelText: 'Delivery Instructions (optional)',
                   hintText: 'e.g. Deliver after 5 PM, call upon arrival',
                 ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        _buildScheduleCard(),
         const SizedBox(height: 20),
 
         // Payment Method Card
@@ -297,6 +301,152 @@ class CheckoutView extends GetView<CheckoutController> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildScheduleCard() {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Obx(() {
+        final dates = controller.availableDates;
+        final selDate = controller.selectedDate.value;
+        final slots = controller.availableSlots;
+        final selSlot = controller.selectedSlot.value;
+        final custom = controller.cart.hasCustomCake;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Delivery Date & Time',
+              style: GoogleFonts.playfairDisplay(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.espresso,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              custom
+                  ? 'Your bag has a custom cake — earliest delivery is ${DeliverySchedule.customCakeLeadHours} hours from now.'
+                  : 'Same-day delivery available when ordered at least ${DeliverySchedule.regularLeadHours} hours before the slot.',
+              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 74,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: dates.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final d = dates[i];
+                  final sel = selDate != null &&
+                      DeliverySchedule.isoDate(d) == DeliverySchedule.isoDate(selDate);
+                  final now = DateTime.now();
+                  final isToday = DeliverySchedule.isoDate(d) == DeliverySchedule.isoDate(now);
+                  final isTomorrow = DeliverySchedule.isoDate(d) ==
+                      DeliverySchedule.isoDate(now.add(const Duration(days: 1)));
+                  return _choiceBox(
+                    selected: sel,
+                    onTap: () => controller.selectDate(d),
+                    width: 72,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          isToday ? 'Today' : isTomorrow ? 'Tmrw' : DateFormat('EEE').format(d),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        ),
+                        Text(
+                          DateFormat('d').format(d),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.espresso,
+                          ),
+                        ),
+                        Text(
+                          DateFormat('MMM').format(d),
+                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in slots)
+                  _choiceBox(
+                    selected: s.label == selSlot,
+                    onTap: () => controller.selectSlot(s.label),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      child: Text(
+                        s.label,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.espresso,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (controller.scheduleError.value.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                controller.scheduleError.value,
+                style: const TextStyle(color: AppColors.strawberry, fontSize: 13),
+              ),
+            ],
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: controller.giftNoteController,
+              maxLines: 2,
+              maxLength: 200,
+              decoration: const InputDecoration(
+                labelText: 'Gift note / card message (optional)',
+                hintText: 'e.g. Happy Birthday Ammi! Love, Sara',
+              ),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  Widget _choiceBox({
+    required bool selected,
+    required VoidCallback onTap,
+    required Widget child,
+    double? width,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: width,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.butterTint : AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? AppColors.butterGold : AppColors.border,
+            width: selected ? 1.8 : 1,
+          ),
+        ),
+        child: child,
+      ),
     );
   }
 

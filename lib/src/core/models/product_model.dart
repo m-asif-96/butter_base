@@ -1,3 +1,34 @@
+/// One purchasable size/weight option of a product, e.g. "2 lb" at Rs. 4,500.
+class ProductVariant {
+  const ProductVariant({required this.label, required this.price, this.salePrice});
+
+  final String label;
+  final double price;
+  final double? salePrice;
+
+  bool get isOnSale => salePrice != null && salePrice! > 0 && salePrice! < price;
+  double get effectivePrice => isOnSale ? salePrice! : price;
+
+  factory ProductVariant.fromMap(Map<String, dynamic> map) => ProductVariant(
+        label: map['label']?.toString() ?? '',
+        price: (map['price'] as num?)?.toDouble() ?? 0,
+        salePrice: (map['salePrice'] as num?)?.toDouble(),
+      );
+
+  Map<String, dynamic> toMap() => {
+        'label': label,
+        'price': price,
+        'salePrice': salePrice,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProductVariant && other.label == label && other.price == price;
+
+  @override
+  int get hashCode => Object.hash(label, price);
+}
+
 /// Bakery product DTO (matches Firestore `products` schema and shopify-custom).
 class ProductModel {
   const ProductModel({
@@ -19,6 +50,9 @@ class ProductModel {
     this.rating = 4.9,
     this.reviewCount = 0,
     this.servings = '',
+    this.variants = const [],
+    this.flavours = const [],
+    this.allowsCakeMessage = false,
   });
 
   final String id;
@@ -39,6 +73,23 @@ class ProductModel {
   final double rating;
   final int reviewCount;
   final String servings;
+
+  /// Size/weight options; when non-empty the customer must pick one.
+  final List<ProductVariant> variants;
+
+  /// Flavour choices (e.g. Chocolate, Vanilla, Eggless); optional pick.
+  final List<String> flavours;
+
+  /// Whether the customer can type a message to be written on the cake.
+  final bool allowsCakeMessage;
+
+  bool get hasVariants => variants.isNotEmpty;
+  bool get needsOptions => hasVariants || flavours.isNotEmpty;
+
+  /// Lowest price shown on cards ("From Rs. X").
+  double get fromPrice => hasVariants
+      ? variants.map((v) => v.effectivePrice).reduce((a, b) => a < b ? a : b)
+      : effectivePrice;
 
   bool get isOnSale => salePrice != null && salePrice! > 0 && salePrice! < price;
   double get effectivePrice => isOnSale ? salePrice! : price;
@@ -68,6 +119,15 @@ class ProductModel {
       rating: (map['rating'] as num?)?.toDouble() ?? 4.9,
       reviewCount: (map['reviewCount'] as num?)?.toInt() ?? 0,
       servings: map['servings']?.toString() ?? '',
+      variants: (map['variants'] as List<dynamic>? ?? [])
+          .map((e) => ProductVariant.fromMap(Map<String, dynamic>.from(e as Map)))
+          .where((v) => v.label.isNotEmpty && v.price > 0)
+          .toList(),
+      flavours: (map['flavours'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .where((f) => f.isNotEmpty)
+          .toList(),
+      allowsCakeMessage: map['allowsCakeMessage'] as bool? ?? false,
     );
   }
 
@@ -90,5 +150,8 @@ class ProductModel {
         'rating': rating,
         'reviewCount': reviewCount,
         'servings': servings,
+        'variants': variants.map((v) => v.toMap()).toList(),
+        'flavours': flavours,
+        'allowsCakeMessage': allowsCakeMessage,
       };
 }

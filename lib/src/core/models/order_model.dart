@@ -7,6 +7,9 @@ class OrderItemModel {
     required this.quantity,
     required this.imageUrl,
     this.customNote,
+    this.variantLabel,
+    this.flavour,
+    this.cakeMessage,
   });
 
   final String productId;
@@ -15,6 +18,12 @@ class OrderItemModel {
   final int quantity;
   final String imageUrl;
   final String? customNote;
+  final String? variantLabel;
+  final String? flavour;
+  final String? cakeMessage;
+
+  String get optionsLabel =>
+      [variantLabel, flavour].whereType<String>().where((s) => s.isNotEmpty).join(' • ');
 
   double get subtotal => priceSnapshot * quantity;
 
@@ -25,6 +34,9 @@ class OrderItemModel {
         'quantity': quantity,
         'imageUrl': imageUrl,
         'customNote': customNote,
+        'variantLabel': variantLabel,
+        'flavour': flavour,
+        'cakeMessage': cakeMessage,
         'subtotal': subtotal,
       };
 
@@ -36,6 +48,9 @@ class OrderItemModel {
       quantity: (map['quantity'] as num?)?.toInt() ?? 1,
       imageUrl: map['imageUrl']?.toString() ?? '',
       customNote: map['customNote']?.toString(),
+      variantLabel: map['variantLabel']?.toString(),
+      flavour: map['flavour']?.toString(),
+      cakeMessage: map['cakeMessage']?.toString(),
     );
   }
 }
@@ -49,6 +64,9 @@ class OrderModel {
     required this.address,
     required this.city,
     this.deliveryNote = '',
+    this.deliveryDate = '',
+    this.deliverySlot = '',
+    this.giftNote = '',
     required this.paymentMethod,
     this.paymentStatus = 'unpaid',
     this.status = 'pending',
@@ -67,6 +85,9 @@ class OrderModel {
   final String address;
   final String city;
   final String deliveryNote;
+  final String deliveryDate; // 'yyyy-MM-dd'
+  final String deliverySlot; // e.g. '2:00 PM – 5:00 PM'
+  final String giftNote;
   final String paymentMethod; // 'cod' | 'bank' | 'card'
   final String paymentStatus; // 'unpaid' | 'paid'
   final String status; // 'pending' | 'confirmed' | 'baking' | 'delivered' | 'cancelled'
@@ -96,6 +117,9 @@ class OrderModel {
         'address': address,
         'city': city,
         'deliveryNote': deliveryNote,
+        'deliveryDate': deliveryDate,
+        'deliverySlot': deliverySlot,
+        'giftNote': giftNote,
         'paymentMethod': paymentMethod,
         'paymentStatus': paymentStatus,
         'status': status,
@@ -116,6 +140,9 @@ class OrderModel {
       address: map['address']?.toString() ?? '',
       city: map['city']?.toString() ?? '',
       deliveryNote: map['deliveryNote']?.toString() ?? '',
+      deliveryDate: map['deliveryDate']?.toString() ?? '',
+      deliverySlot: map['deliverySlot']?.toString() ?? '',
+      giftNote: map['giftNote']?.toString() ?? '',
       paymentMethod: map['paymentMethod']?.toString() ?? 'cod',
       paymentStatus: map['paymentStatus']?.toString() ?? 'unpaid',
       status: map['status']?.toString() ?? 'pending',

@@ -18,6 +18,10 @@ class ProductDetailController extends GetxController {
   final scaffoldKey = GlobalKey<ScaffoldState>();
   final scrollController = ScrollController();
   final noteController = TextEditingController();
+  final cakeMessageController = TextEditingController();
+
+  final selectedVariant = Rxn<ProductVariant>();
+  final selectedFlavour = RxnString();
 
   final isLoading = true.obs;
   final announcement = Rxn<AnnouncementModel>();
@@ -57,6 +61,11 @@ class ProductDetailController extends GetxController {
       categories.assignAll(results[1] as List<CategoryModel>);
       final loaded = results[2] as ProductModel?;
       product.value = loaded;
+      selectedVariant.value =
+          (loaded?.variants.isNotEmpty ?? false) ? loaded!.variants.first : null;
+      selectedFlavour.value =
+          (loaded?.flavours.isNotEmpty ?? false) ? loaded!.flavours.first : null;
+      cakeMessageController.clear();
 
       if (loaded != null) {
         final rel = await _api.getRelatedProducts(loaded, limit: 4);
@@ -67,6 +76,19 @@ class ProductDetailController extends GetxController {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  void selectVariant(ProductVariant v) => selectedVariant.value = v;
+  void selectFlavour(String f) => selectedFlavour.value = f;
+
+  /// Price of the currently selected size (or the product price).
+  double get currentPrice =>
+      selectedVariant.value?.effectivePrice ?? product.value?.effectivePrice ?? 0;
+  double? get currentComparePrice {
+    final v = selectedVariant.value;
+    if (v != null) return v.isOnSale ? v.price : null;
+    final p = product.value;
+    return (p != null && p.isOnSale) ? p.price : null;
   }
 
   void selectImage(int index) => activeImageIndex.value = index;
@@ -89,10 +111,14 @@ class ProductDetailController extends GetxController {
     final p = product.value;
     if (p == null || !p.inStock) return;
     final note = noteController.text.trim();
+    final message = cakeMessageController.text.trim();
     _cart.addItem(
       p,
       qty: quantity.value,
       customNote: note.isEmpty ? null : note,
+      variant: selectedVariant.value,
+      flavour: selectedFlavour.value,
+      cakeMessage: message.isEmpty ? null : message,
     );
   }
 
@@ -107,6 +133,14 @@ class ProductDetailController extends GetxController {
       '• ${p.name} (Qty: ${quantity.value})\n'
       '• SKU: ${p.sku}',
     );
+    if (selectedVariant.value != null) {
+      msg.write('\n• Size: ${selectedVariant.value!.label}');
+    }
+    if (selectedFlavour.value != null) {
+      msg.write('\n• Flavour: ${selectedFlavour.value}');
+    }
+    final cakeMsg = cakeMessageController.text.trim();
+    if (cakeMsg.isNotEmpty) msg.write('\n• Message on cake: $cakeMsg');
     if (note.isNotEmpty) {
       msg.write('\n• Note/Message: $note');
     }
@@ -148,6 +182,7 @@ class ProductDetailController extends GetxController {
   void onClose() {
     scrollController.dispose();
     noteController.dispose();
+    cakeMessageController.dispose();
     super.onClose();
   }
 }

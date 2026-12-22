@@ -263,13 +263,23 @@ class CartView extends GetView<CartPageController> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                item.product.categoryName,
+                                item.optionsLabel.isNotEmpty
+                                    ? item.optionsLabel
+                                    : item.product.categoryName,
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: AppColors.strawberry,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
+                              if ((item.cakeMessage ?? '').isNotEmpty)
+                                Text(
+                                  'On cake: "${item.cakeMessage}"',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
                             ],
                           ),
                         ),

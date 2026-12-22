@@ -82,19 +82,61 @@ class CartItemModel {
     required this.product,
     required this.quantity,
     this.customNote,
+    this.variant,
+    this.flavour,
+    this.cakeMessage,
   });
 
   final ProductModel product;
   final int quantity;
   final String? customNote;
+  final ProductVariant? variant;
+  final String? flavour;
+  final String? cakeMessage;
 
-  double get subtotal => product.effectivePrice * quantity;
+  double get unitPrice => variant?.effectivePrice ?? product.effectivePrice;
+  double get subtotal => unitPrice * quantity;
+
+  /// "2 lb • Chocolate" — empty when no options were chosen.
+  String get optionsLabel =>
+      [variant?.label, flavour].whereType<String>().where((s) => s.isNotEmpty).join(' • ');
+
+  /// Two lines are the same cart line only if every choice matches.
+  bool sameLine(CartItemModel o) =>
+      o.product.id == product.id &&
+      o.variant?.label == variant?.label &&
+      o.flavour == flavour &&
+      o.cakeMessage == cakeMessage &&
+      o.customNote == customNote;
 
   CartItemModel copyWith({int? quantity, String? customNote}) {
     return CartItemModel(
       product: product,
       quantity: quantity ?? this.quantity,
       customNote: customNote ?? this.customNote,
+      variant: variant,
+      flavour: flavour,
+      cakeMessage: cakeMessage,
     );
   }
+
+  Map<String, dynamic> toMap() => {
+        'product': product.toMap(),
+        'quantity': quantity,
+        'customNote': customNote,
+        'variant': variant?.toMap(),
+        'flavour': flavour,
+        'cakeMessage': cakeMessage,
+      };
+
+  factory CartItemModel.fromMap(Map<String, dynamic> map) => CartItemModel(
+        product: ProductModel.fromMap(Map<String, dynamic>.from(map['product'] as Map)),
+        quantity: (map['quantity'] as num?)?.toInt() ?? 1,
+        customNote: map['customNote'] as String?,
+        variant: map['variant'] == null
+            ? null
+            : ProductVariant.fromMap(Map<String, dynamic>.from(map['variant'] as Map)),
+        flavour: map['flavour'] as String?,
+        cakeMessage: map['cakeMessage'] as String?,
+      );
 }

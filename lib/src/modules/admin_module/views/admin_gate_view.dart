@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -13,6 +14,8 @@ class AdminGateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Mock/test mode (no Firebase): data is local, no auth to check.
+    if (Firebase.apps.isEmpty) return const AdminView();
     final auth = Get.find<AdminAuthService>();
     return Obx(() {
       if (auth.isChecking.value) {
@@ -104,8 +107,9 @@ class _AdminLoginFormState extends State<_AdminLoginForm> {
                         controller: _password,
                         obscureText: true,
                         autofillHints: const [AutofillHints.password],
-                        decoration:
-                            const InputDecoration(labelText: 'Password'),
+                        decoration: const InputDecoration(
+                          labelText: 'Password',
+                        ),
                         onSubmitted: (_) => _submit(),
                       ),
                       const SizedBox(height: 12),
