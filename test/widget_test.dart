@@ -103,4 +103,33 @@ void main() {
     expect(find.text('Recent Orders'), findsOneWidget);
     expect(find.text('Products'), findsOneWidget);
   });
+
+  testWidgets('Wishlist, Occasion and Corporate routes render cleanly',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const ButterBaseApp());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Shop by Occasion'), findsOneWidget);
+
+    Get.toNamed(AppRoutes.wishlist);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Your Wishlist'), findsOneWidget);
+
+    Get.toNamed('${AppRoutes.occasions}/birthday');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Birthday Treats'), findsOneWidget);
+
+    Get.toNamed(AppRoutes.corporate);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Corporate & Bulk Orders'), findsWidgets);
+    expect(find.text('Request Quote'), findsOneWidget);
+  });
 }

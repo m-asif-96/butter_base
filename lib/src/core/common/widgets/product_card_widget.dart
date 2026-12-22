@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:get/get.dart';
+
 import '../../constants/app_colors.dart';
+import '../main_app_controller/wishlist_controller.dart';
 import '../../models/product_model.dart';
 import '../../utils/formatters.dart';
 import 'bakery_image.dart';
@@ -75,6 +78,33 @@ class _ProductCardWidgetState extends State<ProductCardWidget> {
                         duration: const Duration(milliseconds: 260),
                         child: BakeryImage(source: p.imageUrl),
                       ),
+                      if (Get.isRegistered<WishlistController>())
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: Obx(() {
+                            final wl = Get.find<WishlistController>();
+                            final saved = wl.contains(p.id);
+                            return Material(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              shape: const CircleBorder(),
+                              child: IconButton(
+                                tooltip: saved
+                                    ? 'Remove from wishlist'
+                                    : 'Save to wishlist',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => wl.toggle(p),
+                                icon: Icon(
+                                  saved
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                  size: 19,
+                                  color: AppColors.strawberry,
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
                       if (discount > 0)
                         Positioned(
                           top: 10,

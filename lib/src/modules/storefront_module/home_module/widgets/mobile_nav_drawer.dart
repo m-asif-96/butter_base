@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -112,6 +113,26 @@ class MobileNavDrawer extends StatelessWidget {
                         onCustomCakeTap();
                       },
                     ),
+                    for (final link in const [
+                      (Icons.favorite_border_rounded, 'Wishlist', '/wishlist'),
+                      (Icons.celebration_outlined, 'Shop by Occasion', '/occasions/birthday'),
+                      (Icons.business_center_outlined, 'Corporate & Bulk Orders', '/corporate'),
+                    ])
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(link.$1, color: AppColors.cocoa),
+                        title: Text(
+                          link.$2,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.espresso,
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          Get.toNamed(link.$3);
+                        },
+                      ),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(

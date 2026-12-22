@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'product_search_delegate.dart';
+import '../main_app_controller/wishlist_controller.dart';
+import '../../routes/app_pages.dart';
+
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -188,6 +191,26 @@ class StoreHeaderWidget extends StatelessWidget {
                                 size: 22,
                               ),
                             ),
+                            // Mobile reaches the wishlist from the drawer (saves header space).
+                            if (isDesktop)
+                            Obx(() {
+                              final n = Get.find<WishlistController>().count;
+                              return IconButton(
+                                tooltip: 'Wishlist',
+                                onPressed: () =>
+                                    Get.toNamed(AppRoutes.wishlist),
+                                icon: Badge(
+                                  isLabelVisible: n > 0,
+                                  label: Text('$n'),
+                                  backgroundColor: AppColors.strawberry,
+                                  child: const Icon(
+                                    Icons.favorite_border_rounded,
+                                    color: AppColors.espresso,
+                                    size: 23,
+                                  ),
+                                ),
+                              );
+                            }),
                             Obx(() {
                               final count = cartController.totalCount;
                               return InkWell(

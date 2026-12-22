@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/common/widgets/bakery_image.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/models/product_model.dart';
 import '../../../core/utils/formatters.dart';
 import '../controller/admin_controller.dart';
@@ -253,6 +254,11 @@ class AdminProductsTab extends StatelessWidget {
       text: (existing?.flavours ?? []).join(', '),
     );
     var allowsCakeMessage = existing?.allowsCakeMessage ?? false;
+    final occasions = <String>{...?existing?.occasions};
+    final paired = <String>{...?existing?.pairedProductIds};
+    final pairCandidates = controller.products
+        .where((x) => x.id != existing?.id && !x.hasVariants)
+        .toList();
     var isFeatured = existing?.isFeatured ?? false;
     var isNewArrival = existing?.isNewArrival ?? true;
 
@@ -407,6 +413,56 @@ class AdminProductsTab extends StatelessWidget {
                           hintText: 'Chocolate, Vanilla, Red Velvet, Eggless',
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Occasions',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final o in AppConstants.occasions)
+                            FilterChip(
+                              label: Text('${o.emoji} ${o.label}'),
+                              selected: occasions.contains(o.slug),
+                              onSelected: (on) => setDialogState(() => on
+                                  ? occasions.add(o.slug)
+                                  : occasions.remove(o.slug)),
+                            ),
+                        ],
+                      ),
+                      if (pairCandidates.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Frequently bought together (up to 3)',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const Text(
+                          'Leave empty to suggest items from the "Add-ons" category.',
+                          style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final x in pairCandidates)
+                              FilterChip(
+                                label: Text(x.name),
+                                selected: paired.contains(x.id),
+                                onSelected: (on) => setDialogState(() {
+                                  if (!on) {
+                                    paired.remove(x.id);
+                                  } else if (paired.length < 3) {
+                                    paired.add(x.id);
+                                  }
+                                }),
+                              ),
+                          ],
+                        ),
+                      ],
                       CheckboxListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -492,6 +548,8 @@ class AdminProductsTab extends StatelessWidget {
                             .where((f) => f.isNotEmpty)
                             .toList(),
                         allowsCakeMessage: allowsCakeMessage,
+                        occasions: occasions.toList(),
+                        pairedProductIds: paired.toList(),
                         description: descCtrl.text.trim(),
                         isFeatured: isFeatured,
                         isNewArrival: isNewArrival,

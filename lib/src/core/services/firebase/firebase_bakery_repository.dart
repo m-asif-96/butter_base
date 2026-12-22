@@ -184,13 +184,67 @@ class FirebaseBakeryRepository implements IApiRepository {
     ProductModel product, {
     int limit = 4,
   }) async {
-    final snap = await _products.limit(limit + 1).get();
+    // Same category first ("You may also like").
+    final snap = await _products
+        .where('categorySlug', isEqualTo: product.categorySlug)
+        .limit(limit + 1)
+        .get();
     return snap.docs
         .map((d) => ProductModel.fromMap(d.data(), id: d.id))
         .where((p) => p.id != product.id)
         .take(limit)
         .toList();
   }
+
+  @override
+  Future<List<ProductModel>> getProductsByOccasion(String occasionSlug) async {
+    final snap =
+        await _products.where('occasions', arrayContains: occasionSlug).get();
+    return snap.docs
+        .map((d) => ProductModel.fromMap(d.data(), id: d.id))
+        .toList();
+  }
+
+  @override
+  Future<List<ProductModel>> getProductsByIds(List<String> ids) async {
+    if (ids.isEmpty) return const [];
+    // Firestore `whereIn` accepts at most 30 values per query.
+    final out = <ProductModel>[];
+    for (var i = 0; i < ids.length; i += 30) {
+      final chunk = ids.sublist(i, i + 30 > ids.length ? ids.length : i + 30);
+      final snap =
+          await _products.where(FieldPath.documentId, whereIn: chunk).get();
+      out.addAll(snap.docs.map((d) => ProductModel.fromMap(d.data(), id: d.id)));
+    }
+    return out;
+  }
+
+  CollectionReference<Map<String, dynamic>> get _inquiries =>
+      _db.collection(AppEndpoints.corporateInquiriesCollection);
+
+  @override
+  Stream<List<OrderModel>> watchOrders({int limit = 50}) => _orders
+      .orderBy('createdAt', descending: true)
+      .limit(limit)
+      .snapshots()
+      .map((s) => s.docs.map((d) => OrderModel.fromMap(d.data())).toList());
+
+  @override
+  Future<void> submitCorporateInquiry(CorporateInquiryModel inquiry) async {
+    await _inquiries.add(inquiry.toMap());
+  }
+
+  @override
+  Future<List<CorporateInquiryModel>> getCorporateInquiries() async {
+    final snap = await _inquiries.orderBy('createdAt', descending: true).get();
+    return snap.docs
+        .map((d) => CorporateInquiryModel.fromMap(d.data(), id: d.id))
+        .toList();
+  }
+
+  @override
+  Future<void> updateCorporateInquiryStatus(String id, String status) =>
+      _inquiries.doc(id).update({'status': status});
 
   @override
   Future<ProductModel> saveProduct(ProductModel product) async {

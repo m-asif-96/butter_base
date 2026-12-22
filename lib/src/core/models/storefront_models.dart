@@ -140,3 +140,64 @@ class CartItemModel {
         cakeMessage: map['cakeMessage'] as String?,
       );
 }
+
+/// Bulk / corporate order inquiry submitted from `/corporate`.
+class CorporateInquiryModel {
+  const CorporateInquiryModel({
+    this.id = '',
+    required this.company,
+    required this.contactName,
+    required this.phone,
+    this.email = '',
+    required this.city,
+    required this.quantity,
+    required this.eventDate,
+    this.budget = '',
+    required this.details,
+    this.status = 'new',
+    required this.createdAt,
+  });
+
+  final String id;
+  final String company;
+  final String contactName;
+  final String phone;
+  final String email;
+  final String city;
+  final String quantity;
+  final String eventDate; // yyyy-MM-dd
+  final String budget;
+  final String details;
+  final String status; // new | contacted | closed
+  final DateTime createdAt;
+
+  Map<String, dynamic> toMap() => {
+        'company': company,
+        'contactName': contactName,
+        'phone': phone,
+        'email': email,
+        'city': city,
+        'quantity': quantity,
+        'eventDate': eventDate,
+        'budget': budget,
+        'details': details,
+        'status': status,
+        'createdAt': createdAt.toIso8601String(),
+      };
+
+  factory CorporateInquiryModel.fromMap(Map<String, dynamic> m, {String id = ''}) =>
+      CorporateInquiryModel(
+        id: id,
+        company: m['company']?.toString() ?? '',
+        contactName: m['contactName']?.toString() ?? '',
+        phone: m['phone']?.toString() ?? '',
+        email: m['email']?.toString() ?? '',
+        city: m['city']?.toString() ?? '',
+        quantity: m['quantity']?.toString() ?? '',
+        eventDate: m['eventDate']?.toString() ?? '',
+        budget: m['budget']?.toString() ?? '',
+        details: m['details']?.toString() ?? '',
+        status: m['status']?.toString() ?? 'new',
+        createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      );
+}

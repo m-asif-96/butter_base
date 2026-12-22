@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import '../../../../core/common/widgets/add_ons_strip.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/common/widgets/announcement_bar_widget.dart';
@@ -100,7 +102,12 @@ class CartView extends GetView<CartPageController> {
                                       children: [
                                         Expanded(
                                           flex: 7,
-                                          child: _buildItemList(items),
+                                          child: Column(
+                                            children: [
+                                              _buildItemList(items),
+                                              const AddOnsStrip(),
+                                            ],
+                                          ),
                                         ),
                                         const SizedBox(width: 28),
                                         Expanded(
@@ -113,6 +120,7 @@ class CartView extends GetView<CartPageController> {
                                     Column(
                                       children: [
                                         _buildItemList(items),
+                                        const AddOnsStrip(),
                                         const SizedBox(height: 24),
                                         _buildSummary(),
                                       ],

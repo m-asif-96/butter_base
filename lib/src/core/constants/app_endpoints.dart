@@ -11,6 +11,7 @@ class AppEndpoints {
   static const String heroSettingsCollection = 'hero_settings';
   static const String reviewsCollection = 'reviews';
   static const String customCakeRequestsCollection = 'custom_cake_requests';
+  static const String corporateInquiriesCollection = 'corporate_inquiries';
 
   // Firebase Storage Buckets / Folders
   static const String storageProducts = 'products';

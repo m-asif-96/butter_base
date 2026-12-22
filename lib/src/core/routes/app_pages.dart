@@ -5,6 +5,9 @@ import '../../modules/admin_module/views/admin_gate_view.dart';
 import '../../modules/storefront_module/cart_module/bindings/cart_binding.dart';
 import '../../modules/storefront_module/cart_module/views/cart_view.dart';
 import '../../modules/storefront_module/category_module/bindings/category_binding.dart';
+import '../../modules/storefront_module/corporate_module/corporate_view.dart';
+import '../../modules/storefront_module/occasion_module/occasion_view.dart';
+import '../../modules/storefront_module/wishlist_module/wishlist_view.dart';
 import '../../modules/storefront_module/category_module/views/category_view.dart';
 import '../../modules/storefront_module/checkout_module/bindings/checkout_binding.dart';
 import '../../modules/storefront_module/checkout_module/views/checkout_view.dart';
@@ -29,6 +32,9 @@ class AppRoutes {
   static const String checkout = '/checkout';
   static const String orderConfirmation = '/orders';
   static const String admin = '/admin';
+  static const String wishlist = '/wishlist';
+  static const String occasions = '/occasions';
+  static const String corporate = '/corporate';
 }
 
 class AppPages {
@@ -77,6 +83,30 @@ class AppPages {
       name: '${AppRoutes.orderConfirmation}/:orderNumber',
       page: () => const OrderConfirmationView(),
       binding: OrderConfirmationBinding(),
+      transition: Transition.fadeIn,
+    ),
+    GetPage(
+      name: AppRoutes.wishlist,
+      page: () => const WishlistView(),
+      binding: BindingsBuilder(
+        () => Get.lazyPut<WishlistPageController>(() => WishlistPageController()),
+      ),
+      transition: Transition.fadeIn,
+    ),
+    GetPage(
+      name: '${AppRoutes.occasions}/:slug',
+      page: () => const OccasionView(),
+      binding: BindingsBuilder(
+        () => Get.lazyPut<OccasionController>(() => OccasionController()),
+      ),
+      transition: Transition.fadeIn,
+    ),
+    GetPage(
+      name: AppRoutes.corporate,
+      page: () => const CorporateView(),
+      binding: BindingsBuilder(
+        () => Get.lazyPut<CorporateController>(() => CorporateController()),
+      ),
       transition: Transition.fadeIn,
     ),
     GetPage(

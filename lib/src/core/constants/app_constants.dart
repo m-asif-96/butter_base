@@ -16,6 +16,12 @@ class AppConstants {
   static const String whatsappDefaultMessage =
       'Hi Butter Base! I would like to inquire about ordering fresh baked treats.';
 
+  // JazzCash manual transfer (no merchant account): customer sends money to
+  // this number and WhatsApps the receipt; admin then marks the order Paid.
+  static const String jazzcashNumber = phoneDisplay;
+  /// Name shown on the JazzCash account — fill in so customers can verify it.
+  static const String jazzcashAccountTitle = 'Nitasha Areej';
+
   static String whatsappUrl([String? message]) {
     final text = Uri.encodeComponent(message ?? whatsappDefaultMessage);
     return 'https://wa.me/$whatsappDigits?text=$text';
@@ -49,6 +55,25 @@ class AppConstants {
   static const String footerStoryTitle = 'Baked fresh.\nMade with love.';
   static const String footerStoryBody =
       'Every swirl of buttercream and fudgy square is crafted from quality ingredients right in the Butter Base kitchen.';
+
+  // Shop-by-occasion tags (slug -> label). Admin tags products with these slugs.
+  static const List<({String slug, String label, String emoji})> occasions = [
+    (slug: 'birthday', label: 'Birthday', emoji: '🎂'),
+    (slug: 'anniversary', label: 'Anniversary', emoji: '💞'),
+    (slug: 'eid', label: 'Eid', emoji: '🌙'),
+    (slug: 'wedding', label: 'Wedding & Mehndi', emoji: '💍'),
+    (slug: 'baby-shower', label: 'Baby Shower', emoji: '🍼'),
+    (slug: 'corporate', label: 'Corporate', emoji: '💼'),
+  ];
+
+  static String occasionLabel(String slug) => occasions
+      .firstWhere((o) => o.slug == slug,
+          orElse: () => (slug: slug, label: slug, emoji: '✦'))
+      .label;
+
+  /// Category slug whose products are offered as checkout add-ons
+  /// (candles, greeting cards, balloons…).
+  static const String addOnsCategorySlug = 'add-ons';
 
   // Bot quick questions
   static const List<String> botQuickQuestions = [

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -19,6 +21,7 @@ enum AdminTab {
   products,
   categories,
   orders,
+  inquiries,
   announcements,
   hero,
 }
@@ -41,6 +44,12 @@ class AdminController extends GetxController {
   final categories = <CategoryModel>[].obs;
   final orders = <OrderModel>[].obs;
   final selectedOrder = Rxn<OrderModel>();
+  final inquiries = <CorporateInquiryModel>[].obs;
+
+  /// New orders that arrived while the panel was open (live alert badge).
+  final newOrderCount = 0.obs;
+  StreamSubscription<List<OrderModel>>? _orderSub;
+  Set<String>? _knownOrderNumbers;
 
   // Filters
   final productSearch = ''.obs;
@@ -96,6 +105,8 @@ class AdminController extends GetxController {
         return 'Categories';
       case AdminTab.orders:
         return selectedOrder.value == null ? 'Orders' : 'Order Detail';
+      case AdminTab.inquiries:
+        return 'Corporate Inquiries';
       case AdminTab.announcements:
         return 'Announcement Bar';
       case AdminTab.hero:
@@ -108,7 +119,63 @@ class AdminController extends GetxController {
     super.onInit();
     activeTab.value = initialTab;
     loadAll();
+    _watchNewOrders();
   }
+
+  /// Listens for orders in real time and alerts the admin about new ones.
+  void _watchNewOrders() {
+    _orderSub = _api.watchOrders().listen((latest) {
+      final numbers = latest.map((o) => o.orderNumber).toSet();
+      final known = _knownOrderNumbers;
+      _knownOrderNumbers = {...?known, ...numbers};
+      if (known == null) return; // first snapshot = existing orders
+      final fresh = latest.where((o) => !known.contains(o.orderNumber)).toList();
+      if (fresh.isEmpty) {
+        // Status changes etc.: refresh rows in place.
+        for (final o in latest) {
+          final i = orders.indexWhere((x) => x.orderNumber == o.orderNumber);
+          if (i >= 0) orders[i] = o;
+        }
+        return;
+      }
+      orders.insertAll(0, fresh);
+      newOrderCount.value += fresh.length;
+      final o = fresh.first;
+      Get.snackbar(
+        '🛎️ New order ${o.orderNumber}',
+        '${o.customerName} • ${o.deliveryDate} ${o.deliverySlot}'.trim(),
+        snackPosition: SnackPosition.TOP,
+        duration: const Duration(seconds: 8),
+        margin: const EdgeInsets.all(16),
+        maxWidth: 460,
+        backgroundColor: AppColors.espresso,
+        colorText: AppColors.textOnDark,
+        mainButton: TextButton(
+          onPressed: () {
+            Get.closeCurrentSnackbar();
+            selectTab(AdminTab.orders);
+          },
+          child: const Text('View'),
+        ),
+      );
+    }, onError: (_) {});
+  }
+
+  Future<void> loadInquiries() async {
+    try {
+      inquiries.assignAll(await _api.getCorporateInquiries());
+    } catch (_) {}
+  }
+
+  Future<void> setInquiryStatus(CorporateInquiryModel inq, String status) async {
+    await _api.updateCorporateInquiryStatus(inq.id, status);
+    await loadInquiries();
+  }
+
+  Future<void> whatsappInquiry(CorporateInquiryModel inq) => _openWhatsApp(
+        inq.phone,
+        'Assalam-o-Alaikum ${inq.contactName}! Thank you for your corporate order request (${inq.company}) at Butter Base. ',
+      );
 
   Future<void> loadAll() async {
     isLoading.value = true;
@@ -144,6 +211,8 @@ class AdminController extends GetxController {
 
   void selectTab(AdminTab tab) {
     activeTab.value = tab;
+    if (tab == AdminTab.orders) newOrderCount.value = 0;
+    if (tab == AdminTab.inquiries) loadInquiries();
     if (tab != AdminTab.orders) {
       selectedOrder.value = null;
     }
@@ -273,13 +342,31 @@ class AdminController extends GetxController {
     _toast('Order updated', '${order.orderNumber} saved');
   }
 
-  Future<void> whatsappCustomer(OrderModel order) async {
-    final digits = order.phone.replaceAll(RegExp(r'[^0-9]'), '');
+  /// Ready-to-send customer message for the order's current status.
+  static String statusMessage(OrderModel o) {
+    final name = o.customerName.split(' ').first;
+    final when = o.deliveryDate.isEmpty ? '' : ' on ${o.deliveryDate} (${o.deliverySlot})';
+    switch (o.status) {
+      case 'confirmed':
+        return 'Assalam-o-Alaikum $name! ✅ Your Butter Base order ${o.orderNumber} is confirmed and will be delivered$when. Total: Rs. ${o.total.round()}.';
+      case 'baking':
+        return 'Hi $name! 🧁 Your order ${o.orderNumber} is in the oven right now. We will update you when it is out for delivery.';
+      case 'delivered':
+        return 'Hi $name! 🎉 Your order ${o.orderNumber} has been delivered. We hope you love it — a review on Instagram ${AppConstants.instagramHandle} would mean a lot!';
+      case 'cancelled':
+        return 'Hi $name, your Butter Base order ${o.orderNumber} has been cancelled. Please reply here if you have any questions.';
+      default:
+        return 'Assalam-o-Alaikum $name! Thank you for ordering from Butter Base. We received your order ${o.orderNumber}$when and will confirm it shortly.';
+    }
+  }
+
+  Future<void> whatsappCustomer(OrderModel order) =>
+      _openWhatsApp(order.phone, statusMessage(order));
+
+  Future<void> _openWhatsApp(String phone, String text) async {
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     final intl = digits.startsWith('0') ? '92${digits.substring(1)}' : digits;
-    final msg = Uri.encodeComponent(
-      'Hi ${order.customerName}! Update from Butter Base regarding order ${order.orderNumber}: status is now ${order.status.toUpperCase()}.',
-    );
-    final uri = Uri.parse('https://wa.me/$intl?text=$msg');
+    final uri = Uri.parse('https://wa.me/$intl?text=${Uri.encodeComponent(text)}');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -317,6 +404,7 @@ class AdminController extends GetxController {
 
   @override
   void onClose() {
+    _orderSub?.cancel();
     announcementMessageCtrl.dispose();
     heroEyebrowCtrl.dispose();
     heroTitleCtrl.dispose();

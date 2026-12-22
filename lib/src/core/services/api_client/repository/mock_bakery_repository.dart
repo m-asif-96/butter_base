@@ -426,9 +426,48 @@ class MockBakeryRepository implements IApiRepository {
     int limit = 4,
   }) async {
     return _products
-        .where((p) => p.id != product.id)
+        .where((p) =>
+            p.id != product.id &&
+            p.categorySlug == product.categorySlug)
         .take(limit)
         .toList();
+  }
+
+  @override
+  Future<List<ProductModel>> getProductsByOccasion(String occasionSlug) async =>
+      _products.where((p) => p.occasions.contains(occasionSlug)).toList();
+
+  @override
+  Future<List<ProductModel>> getProductsByIds(List<String> ids) async =>
+      _products.where((p) => ids.contains(p.id)).toList();
+
+  final List<CorporateInquiryModel> _inquiries = [];
+
+  @override
+  Stream<List<OrderModel>> watchOrders({int limit = 50}) =>
+      Stream.value(List<OrderModel>.unmodifiable(_orders.take(limit)));
+
+  @override
+  Future<void> submitCorporateInquiry(CorporateInquiryModel inquiry) async {
+    _inquiries.insert(
+      0,
+      CorporateInquiryModel.fromMap(
+        inquiry.toMap(),
+        id: 'inq-${DateTime.now().millisecondsSinceEpoch}',
+      ),
+    );
+  }
+
+  @override
+  Future<List<CorporateInquiryModel>> getCorporateInquiries() async =>
+      List.unmodifiable(_inquiries);
+
+  @override
+  Future<void> updateCorporateInquiryStatus(String id, String status) async {
+    final i = _inquiries.indexWhere((x) => x.id == id);
+    if (i < 0) return;
+    final m = _inquiries[i].toMap()..['status'] = status;
+    _inquiries[i] = CorporateInquiryModel.fromMap(m, id: id);
   }
 
   @override

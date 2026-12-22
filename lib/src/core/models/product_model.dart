@@ -53,6 +53,8 @@ class ProductModel {
     this.variants = const [],
     this.flavours = const [],
     this.allowsCakeMessage = false,
+    this.occasions = const [],
+    this.pairedProductIds = const [],
   });
 
   final String id;
@@ -82,6 +84,12 @@ class ProductModel {
 
   /// Whether the customer can type a message to be written on the cake.
   final bool allowsCakeMessage;
+
+  /// Occasion slugs this product suits (see AppConstants.occasions).
+  final List<String> occasions;
+
+  /// Admin-picked "Frequently bought together" product IDs.
+  final List<String> pairedProductIds;
 
   bool get hasVariants => variants.isNotEmpty;
   bool get needsOptions => hasVariants || flavours.isNotEmpty;
@@ -128,6 +136,12 @@ class ProductModel {
           .where((f) => f.isNotEmpty)
           .toList(),
       allowsCakeMessage: map['allowsCakeMessage'] as bool? ?? false,
+      occasions: (map['occasions'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      pairedProductIds: (map['pairedProductIds'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
     );
   }
 
@@ -153,5 +167,7 @@ class ProductModel {
         'variants': variants.map((v) => v.toMap()).toList(),
         'flavours': flavours,
         'allowsCakeMessage': allowsCakeMessage,
+        'occasions': occasions,
+        'pairedProductIds': pairedProductIds,
       };
 }

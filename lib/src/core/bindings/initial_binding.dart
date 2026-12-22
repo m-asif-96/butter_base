@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:get/get.dart';
 
 import '../common/main_app_controller/cart_controller.dart';
+import '../common/main_app_controller/wishlist_controller.dart';
 import '../constants/app_constants.dart';
 import '../services/api_client/repository/i_api_repository.dart';
 import '../services/api_client/repository/mock_bakery_repository.dart';
@@ -20,5 +21,6 @@ class InitialBinding extends Bindings {
       fenix: true,
     );
     Get.put<CartController>(CartController(), permanent: true);
+    Get.put<WishlistController>(WishlistController(), permanent: true);
   }
 }

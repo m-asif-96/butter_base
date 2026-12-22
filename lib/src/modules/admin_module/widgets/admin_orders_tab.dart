@@ -191,7 +191,7 @@ class AdminOrdersTab extends StatelessWidget {
                 children: [
                   _infoBlock('Customer', order.customerName),
                   _infoBlock('Phone / WhatsApp', order.phone),
-                  _infoBlock('Address', '${order.address}, ${order.city}'),
+                  _infoBlock('Address', order.fullAddress),
                   _infoBlock('Payment Method', order.paymentMethodLabel),
                   if (order.deliveryDate.isNotEmpty)
                     _infoBlock(

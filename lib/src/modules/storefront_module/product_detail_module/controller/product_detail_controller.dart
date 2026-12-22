@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/common/main_app_controller/cart_controller.dart';
+import '../../../../core/common/main_app_controller/wishlist_controller.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/models/category_model.dart';
 import '../../../../core/models/product_model.dart';
@@ -28,6 +29,10 @@ class ProductDetailController extends GetxController {
   final categories = <CategoryModel>[].obs;
   final product = Rxn<ProductModel>();
   final relatedProducts = <ProductModel>[].obs;
+
+  /// "Frequently bought together" (admin pairs, else add-ons), one-tap items only.
+  final frequentlyBought = <ProductModel>[].obs;
+  final fbtSelected = <String>{}.obs;
 
   final activeImageIndex = 0.obs;
   final quantity = 1.obs;
@@ -70,8 +75,10 @@ class ProductDetailController extends GetxController {
       if (loaded != null) {
         final rel = await _api.getRelatedProducts(loaded, limit: 4);
         relatedProducts.assignAll(rel);
+        await _loadFrequentlyBought(loaded);
       } else {
         relatedProducts.clear();
+        frequentlyBought.clear();
       }
     } finally {
       isLoading.value = false;
@@ -89,6 +96,45 @@ class ProductDetailController extends GetxController {
     if (v != null) return v.isOnSale ? v.price : null;
     final p = product.value;
     return (p != null && p.isOnSale) ? p.price : null;
+  }
+
+  Future<void> _loadFrequentlyBought(ProductModel p) async {
+    try {
+      var list = p.pairedProductIds.isNotEmpty
+          ? await _api.getProductsByIds(p.pairedProductIds)
+          : <ProductModel>[];
+      if (list.isEmpty && p.categorySlug != AppConstants.addOnsCategorySlug) {
+        list = await _api.getProductsByCategory(AppConstants.addOnsCategorySlug);
+      }
+      list = list
+          .where((x) => x.id != p.id && x.inStock && !x.hasVariants)
+          .take(3)
+          .toList();
+      frequentlyBought.assignAll(list);
+      fbtSelected
+        ..clear()
+        ..addAll(list.map((x) => x.id));
+    } catch (_) {
+      frequentlyBought.clear();
+    }
+  }
+
+  void toggleFbt(String id) =>
+      fbtSelected.contains(id) ? fbtSelected.remove(id) : fbtSelected.add(id);
+
+  double get fbtTotal => frequentlyBought
+      .where((x) => fbtSelected.contains(x.id))
+      .fold(0, (s, x) => s + x.effectivePrice);
+
+  void addFbtToCart() {
+    for (final x in frequentlyBought.where((x) => fbtSelected.contains(x.id))) {
+      _cart.addItem(x);
+    }
+  }
+
+  void toggleWishlist() {
+    final p = product.value;
+    if (p != null) Get.find<WishlistController>().toggle(p);
   }
 
   void selectImage(int index) => activeImageIndex.value = index;

@@ -18,6 +18,8 @@ abstract class IApiRepository {
   Future<ProductModel?> getProductBySlug(String slug);
   Future<List<ProductModel>> getRelatedProducts(ProductModel product,
       {int limit = 4});
+  Future<List<ProductModel>> getProductsByOccasion(String occasionSlug);
+  Future<List<ProductModel>> getProductsByIds(List<String> ids);
   Future<List<CustomerReviewModel>> getReviews();
   Future<List<RecentPurchaseModel>> getRecentPurchases();
 
@@ -25,6 +27,14 @@ abstract class IApiRepository {
   Future<OrderModel> placeOrder(OrderModel order);
   Future<OrderModel?> getOrderByNumber(String orderNumber);
   Future<List<OrderModel>> getOrders();
+
+  /// Live stream of the latest orders (admin new-order alerts).
+  Stream<List<OrderModel>> watchOrders({int limit = 50});
+
+  // Corporate / bulk inquiries
+  Future<void> submitCorporateInquiry(CorporateInquiryModel inquiry);
+  Future<List<CorporateInquiryModel>> getCorporateInquiries();
+  Future<void> updateCorporateInquiryStatus(String id, String status);
 
   // Admin CRUD & Settings (Firestore-ready)
   Future<List<ProductModel>> getAllProducts();

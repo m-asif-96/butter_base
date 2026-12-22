@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../../core/common/main_app_controller/cart_controller.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/delivery_zones.dart';
 import '../../../../core/models/category_model.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/models/storefront_models.dart';
@@ -25,7 +26,8 @@ class CheckoutController extends GetxController {
   final emailController = TextEditingController();
   final phoneController = TextEditingController();
   final addressController = TextEditingController();
-  final cityController = TextEditingController();
+  final selectedCity = RxnString();
+  final selectedArea = RxnString();
   final deliveryNoteController = TextEditingController();
   final giftNoteController = TextEditingController();
 
@@ -42,7 +44,27 @@ class CheckoutController extends GetxController {
   final purchasePopupConsent = false.obs;
 
   double get subtotal => cart.subtotal;
-  double get deliveryFee => subtotal == 0 || subtotal >= 5000 ? 0 : 250;
+  /// Zone fee for the chosen city/area (0 until an area is chosen; the
+  /// summary shows "Select area" in that case).
+  double get deliveryFee => DeliveryZones.feeFor(
+        selectedCity.value ?? '',
+        selectedArea.value ?? '',
+        subtotal,
+      ) ??
+      0;
+
+  bool get hasArea => selectedArea.value != null;
+
+  List<String> get areas =>
+      selectedCity.value == null ? const [] : DeliveryZones.areasFor(selectedCity.value!);
+
+  void selectCity(String? city) {
+    if (city == selectedCity.value) return;
+    selectedCity.value = city;
+    selectedArea.value = null;
+  }
+
+  void selectArea(String? area) => selectedArea.value = area;
   double get total => subtotal + deliveryFee;
 
   List<DateTime> get availableDates =>
@@ -166,7 +188,8 @@ class CheckoutController extends GetxController {
         email: emailController.text.trim(),
         phone: phoneController.text.trim(),
         address: addressController.text.trim(),
-        city: cityController.text.trim(),
+        city: selectedCity.value ?? '',
+        area: selectedArea.value ?? '',
         deliveryNote: deliveryNoteController.text.trim(),
         deliveryDate: DeliverySchedule.isoDate(selectedDate.value!),
         deliverySlot: selectedSlot.value!,
@@ -233,7 +256,6 @@ class CheckoutController extends GetxController {
     emailController.dispose();
     phoneController.dispose();
     addressController.dispose();
-    cityController.dispose();
     deliveryNoteController.dispose();
     giftNoteController.dispose();
     super.onClose();

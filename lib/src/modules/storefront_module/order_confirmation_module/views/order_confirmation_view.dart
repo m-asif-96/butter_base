@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/common/widgets/store_footer_widget.dart';
 import '../../../../core/common/widgets/store_header_widget.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/models/order_model.dart';
 import '../../../../core/utils/formatters.dart';
 import '../controller/order_confirmation_controller.dart';
@@ -280,7 +281,7 @@ class OrderConfirmationView extends GetView<OrderConfirmationController> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${order.address}, ${order.city}',
+                          order.fullAddress,
                           style: const TextStyle(
                             fontSize: 13.5,
                             color: AppColors.espresso,
@@ -348,6 +349,10 @@ class OrderConfirmationView extends GetView<OrderConfirmationController> {
             ],
           ),
         ),
+        if (controller.awaitingTransfer) ...[
+          const SizedBox(height: 22),
+          _buildJazzcashCard(order),
+        ],
         const SizedBox(height: 26),
         Wrap(
           spacing: 12,
@@ -370,6 +375,88 @@ class OrderConfirmationView extends GetView<OrderConfirmationController> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildJazzcashCard(OrderModel order) {
+    Widget step(String n, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 11,
+                backgroundColor: AppColors.cocoa,
+                child: Text(n,
+                    style: const TextStyle(fontSize: 11, color: Colors.white)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text, style: const TextStyle(height: 1.4))),
+            ],
+          ),
+        );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: AppColors.butterTint,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.butterGold, width: 1.4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Complete your payment',
+            style: GoogleFonts.playfairDisplay(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppColors.espresso,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'JazzCash: ${AppConstants.jazzcashNumber}',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.espresso,
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: controller.copyJazzcashNumber,
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: const Text('Copy'),
+              ),
+            ],
+          ),
+          if (AppConstants.jazzcashAccountTitle.isNotEmpty)
+            Text('Account title: ${AppConstants.jazzcashAccountTitle}'),
+          Text(
+            'Amount: ${AppFormatters.price(order.total)}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 16),
+          step('1', 'Open JazzCash, Easypaisa or your bank app and send ${AppFormatters.price(order.total)} to ${AppConstants.jazzcashNumber} (JazzCash).'),
+          step('2', 'Take a screenshot of the payment receipt.'),
+          step('3', 'Tap the button below and attach the screenshot in WhatsApp. We will confirm your order once payment is verified.'),
+          const SizedBox(height: 6),
+          ElevatedButton.icon(
+            onPressed: controller.sendReceiptOnWhatsApp,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.whatsapp,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.receipt_long_rounded, size: 18),
+            label: const Text('Send Payment Receipt on WhatsApp'),
+          ),
+        ],
+      ),
     );
   }
 

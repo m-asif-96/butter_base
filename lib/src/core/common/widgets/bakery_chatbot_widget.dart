@@ -51,7 +51,7 @@ class _BakeryChatbotWidgetState extends State<BakeryChatbotWidget> {
       return 'Cupcakes, brownies & cookies can often be arranged with 24 hours notice. Celebration & custom cakes need at least 48 hours advance booking.';
     }
     if (q.contains('payment') || q.contains('cod') || q.contains('card')) {
-      return 'We accept Cash on Delivery (COD) for regular treats and advance bank transfer / online confirmation for custom cakes.';
+      return 'We accept Cash on Delivery (COD), or JazzCash transfer to ${AppConstants.jazzcashNumber} — just WhatsApp us the receipt. Custom cakes need advance payment by JazzCash.';
     }
     return 'Great question! For the fastest help from our baker, tap the WhatsApp button below (${AppConstants.phoneDisplay}).';
   }

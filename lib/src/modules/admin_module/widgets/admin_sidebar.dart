@@ -103,6 +103,8 @@ class AdminSidebar extends StatelessWidget {
                       Icons.category_outlined),
                   _item(context, AdminTab.orders, 'Orders',
                       Icons.shopping_bag_outlined),
+                  _item(context, AdminTab.inquiries, 'Corporate Inquiries',
+                      Icons.business_center_outlined),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(12, 18, 12, 8),
                     child: Text(

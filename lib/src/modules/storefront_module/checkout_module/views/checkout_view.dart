@@ -8,6 +8,8 @@ import '../../../../core/common/widgets/store_footer_widget.dart';
 import '../../../../core/common/widgets/store_header_widget.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/constants/delivery_zones.dart';
+import '../../../../core/common/widgets/add_ons_strip.dart';
 import '../../../../core/utils/delivery_schedule.dart';
 import '../../../../core/utils/formatters.dart';
 import 'package:intl/intl.dart';
@@ -237,13 +239,45 @@ class CheckoutView extends GetView<CheckoutController> {
                     controller.validateRequired(v, 'Delivery Address'),
               ),
               const SizedBox(height: 14),
-              TextFormField(
-                controller: controller.cityController,
-                decoration: const InputDecoration(
-                  labelText: 'City *',
-                  hintText: 'e.g. Lahore / Islamabad / Rawalpindi',
+              Obx(
+                () => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: controller.selectedCity.value,
+                        decoration: const InputDecoration(labelText: 'City *'),
+                        items: [
+                          for (final c in DeliveryZones.cities)
+                            DropdownMenuItem(value: c, child: Text(c)),
+                        ],
+                        onChanged: controller.selectCity,
+                        validator: (v) => v == null ? 'Choose your city' : null,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        // Rebuild when the city changes so the old area resets.
+                        key: ValueKey(controller.selectedCity.value),
+                        initialValue: controller.selectedArea.value,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Area *'),
+                        items: [
+                          for (final a in controller.areas)
+                            DropdownMenuItem(value: a, child: Text(a)),
+                        ],
+                        onChanged: controller.selectArea,
+                        validator: (v) => v == null ? 'Choose your area' : null,
+                      ),
+                    ),
+                  ],
                 ),
-                validator: (v) => controller.validateRequired(v, 'City'),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'We currently deliver in Rawalpindi & Islamabad only. Area not listed? Message us on WhatsApp.',
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -259,6 +293,7 @@ class CheckoutView extends GetView<CheckoutController> {
         ),
         const SizedBox(height: 20),
         _buildScheduleCard(),
+        const AddOnsStrip(),
         const SizedBox(height: 20),
 
         // Payment Method Card
@@ -291,10 +326,13 @@ class CheckoutView extends GetView<CheckoutController> {
                 const SizedBox(height: 10),
                 _paymentTile(
                   value: 'bank',
-                  title: 'Bank Transfer / Easypaisa / JazzCash',
+                  title: 'JazzCash Transfer',
                   subtitle:
-                      'Account details will be shared on WhatsApp (${AppConstants.phoneDisplay}) to confirm custom cakes.',
-                  icon: Icons.account_balance_outlined,
+                      'Send the total to JazzCash ${AppConstants.jazzcashNumber}'
+                      '${AppConstants.jazzcashAccountTitle.isEmpty ? '' : ' (${AppConstants.jazzcashAccountTitle})'}'
+                      ' from JazzCash, Easypaisa or any bank app, then WhatsApp us the receipt. '
+                      'Payment steps are shown after you place the order.',
+                  icon: Icons.phone_android_rounded,
                 ),
               ],
             ),
@@ -591,7 +629,9 @@ class CheckoutView extends GetView<CheckoutController> {
             const SizedBox(height: 8),
             _totalRow(
               'Delivery Estimate',
-              controller.deliveryFee == 0
+              !controller.hasArea
+                  ? 'Select area'
+                  : controller.deliveryFee == 0
                   ? 'Free'
                   : AppFormatters.price(controller.deliveryFee),
             ),

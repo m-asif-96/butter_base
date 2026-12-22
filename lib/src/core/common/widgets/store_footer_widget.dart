@@ -165,6 +165,9 @@ class StoreFooterWidget extends StatelessWidget {
                           const SizedBox(height: 14),
                           _footerLink('Customize a Cake', onCustomCakeTap),
                           _footerLink('Shopping Bag', onCartTap),
+                          _footerLink('Wishlist', () => Get.toNamed('/wishlist')),
+                          _footerLink('Corporate & Bulk Orders',
+                              () => Get.toNamed('/corporate')),
                           _footerLink(
                             'Order on WhatsApp',
                             () => _openUrl(AppConstants.whatsappUrl()),

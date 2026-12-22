@@ -14,6 +14,7 @@ import '../widgets/custom_cake_promo_section.dart';
 import '../widgets/customer_reviews_section.dart';
 import '../widgets/hero_banner_widget.dart';
 import '../widgets/mobile_nav_drawer.dart';
+import '../widgets/occasion_section.dart';
 import '../widgets/products_section_widget.dart';
 
 /// Butter Base Home Page — UI composition only (rules/ARCHITECTURE.md).
@@ -86,6 +87,7 @@ class HomeView extends GetView<HomeController> {
                           categories: controller.categories.toList(),
                           onCategoryTap: controller.goToCategory,
                         ),
+                        const OccasionSection(),
                         CustomCakePromoSection(
                           onDesignTap: controller.goToCustomCake,
                           onWhatsAppTap: controller.openWhatsAppCustomCake,

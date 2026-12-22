@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/constants/delivery_zones.dart';
+
 import '../../../../core/common/main_app_controller/cart_controller.dart';
 import '../../../../core/models/category_model.dart';
 import '../../../../core/models/storefront_models.dart';
@@ -19,7 +21,7 @@ class CartPageController extends GetxController {
   final announcement = Rxn<AnnouncementModel>();
   final categories = <CategoryModel>[].obs;
 
-  double get freeDeliveryThreshold => 5000;
+  double get freeDeliveryThreshold => DeliveryZones.freeDeliveryThreshold;
   double get remainingForFreeDelivery =>
       (freeDeliveryThreshold - cart.subtotal).clamp(0, freeDeliveryThreshold);
 

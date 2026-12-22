@@ -68,7 +68,8 @@ service cloud.firestore {
                     && str(request.resource.data.customerName, 80)
                     && str(request.resource.data.phone, 25)
                     && str(request.resource.data.address, 400)
-                    && str(request.resource.data.city, 60)
+                    && request.resource.data.city in ['Rawalpindi', 'Islamabad']
+                    && str(request.resource.data.area, 60)
                     && request.resource.data.deliveryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
                     && str(request.resource.data.deliverySlot, 40)
                     && str(request.resource.data.giftNote, 200)
@@ -83,6 +84,17 @@ service cloud.firestore {
                                                      + request.resource.data.deliveryFee;
       allow update: if isAdmin();
       allow delete: if false;
+    }
+
+    // ---- Corporate / bulk inquiries: anyone may submit, only admins read/manage.
+    match /corporate_inquiries/{docId} {
+      allow create: if request.resource.data.status == 'new'
+                    && str(request.resource.data.company, 120)
+                    && str(request.resource.data.contactName, 80)
+                    && str(request.resource.data.phone, 25)
+                    && str(request.resource.data.quantity, 120)
+                    && str(request.resource.data.details, 1000);
+      allow read, update, delete: if isAdmin();
     }
 
     match /custom_cake_requests/{docId} {

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/common/widgets/announcement_bar_widget.dart';
+import '../../../../core/common/main_app_controller/wishlist_controller.dart';
 import '../../../../core/common/widgets/bakery_image.dart';
 import '../../../../core/common/widgets/product_card_widget.dart';
 import '../../../../core/common/widgets/store_footer_widget.dart';
@@ -119,6 +120,12 @@ class ProductDetailView extends GetView<ProductDetailController> {
                                                         _buildDetails(product),
                                                       ],
                                                     ),
+                                              if (controller
+                                                  .frequentlyBought
+                                                  .isNotEmpty) ...[
+                                                const SizedBox(height: 48),
+                                                _buildFrequentlyBought(),
+                                              ],
                                               if (controller
                                                   .relatedProducts
                                                   .isNotEmpty) ...[
@@ -317,14 +324,34 @@ class ProductDetailView extends GetView<ProductDetailController> {
           ],
         ),
         const SizedBox(height: 14),
-        Text(
-          product.name,
-          style: GoogleFonts.playfairDisplay(
-            fontSize: 34,
-            fontWeight: FontWeight.w700,
-            color: AppColors.espresso,
-            height: 1.15,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                product.name,
+                style: GoogleFonts.playfairDisplay(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.espresso,
+                  height: 1.15,
+                ),
+              ),
+            ),
+            Obx(() {
+              final saved =
+                  Get.find<WishlistController>().contains(product.id);
+              return IconButton(
+                tooltip: saved ? 'Remove from wishlist' : 'Save to wishlist',
+                onPressed: controller.toggleWishlist,
+                icon: Icon(
+                  saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  color: AppColors.strawberry,
+                  size: 28,
+                ),
+              );
+            }),
+          ],
         ),
         const SizedBox(height: 14),
         Obx(() {
@@ -607,6 +634,75 @@ class ProductDetailView extends GetView<ProductDetailController> {
           style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
         ),
       ],
+    );
+  }
+
+  Widget _buildFrequentlyBought() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Obx(() {
+        final selectedCount = controller.fbtSelected.length;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Frequently Bought Together',
+              style: GoogleFonts.playfairDisplay(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: AppColors.espresso,
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final x in controller.frequentlyBought)
+              CheckboxListTile(
+                value: controller.fbtSelected.contains(x.id),
+                onChanged: (_) => controller.toggleFbt(x.id),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                activeColor: AppColors.cocoa,
+                secondary: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: BakeryImage(source: x.imageUrl, width: 48, height: 48),
+                ),
+                title: Text(
+                  x.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.espresso,
+                  ),
+                ),
+                subtitle: Text(AppFormatters.price(x.effectivePrice)),
+              ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 16,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Extras total: ${AppFormatters.price(controller.fbtTotal)}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.espresso,
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed:
+                      selectedCount == 0 ? null : controller.addFbtToCart,
+                  icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                  label: Text('Add $selectedCount to Bag'),
+                ),
+              ],
+            ),
+          ],
+        );
+      }),
     );
   }
 

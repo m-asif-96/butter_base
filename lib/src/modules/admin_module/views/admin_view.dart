@@ -7,6 +7,7 @@ import '../../../core/utils/responsive_layout.dart';
 import '../controller/admin_controller.dart';
 import '../widgets/admin_categories_tab.dart';
 import '../widgets/admin_dashboard_tab.dart';
+import '../widgets/admin_inquiries_tab.dart';
 import '../widgets/admin_orders_tab.dart';
 import '../widgets/admin_products_tab.dart';
 import '../widgets/admin_settings_tabs.dart';
@@ -68,6 +69,20 @@ class AdminView extends GetView<AdminController> {
                           ),
                           const SizedBox(width: 6),
                         ],
+                        if (controller.newOrderCount.value > 0) ...[
+                          ActionChip(
+                            avatar: const Icon(Icons.notifications_active_rounded,
+                                size: 16, color: Colors.white),
+                            backgroundColor: AppColors.strawberry,
+                            label: Text(
+                              '${controller.newOrderCount.value} new',
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                            onPressed: () =>
+                                controller.selectTab(AdminTab.orders),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
                         Text(
                           controller.activeTitle,
                           style: const TextStyle(
@@ -127,6 +142,8 @@ class AdminView extends GetView<AdminController> {
         return AdminCategoriesTab(controller: controller);
       case AdminTab.orders:
         return AdminOrdersTab(controller: controller);
+      case AdminTab.inquiries:
+        return AdminInquiriesTab(controller: controller);
       case AdminTab.announcements:
         return AdminAnnouncementsTab(controller: controller);
       case AdminTab.hero:

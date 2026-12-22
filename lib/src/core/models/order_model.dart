@@ -63,6 +63,7 @@ class OrderModel {
     required this.phone,
     required this.address,
     required this.city,
+    this.area = '',
     this.deliveryNote = '',
     this.deliveryDate = '',
     this.deliverySlot = '',
@@ -84,11 +85,12 @@ class OrderModel {
   final String phone;
   final String address;
   final String city;
+  final String area; // delivery zone area within the city
   final String deliveryNote;
   final String deliveryDate; // 'yyyy-MM-dd'
   final String deliverySlot; // e.g. '2:00 PM – 5:00 PM'
   final String giftNote;
-  final String paymentMethod; // 'cod' | 'bank' | 'card'
+  final String paymentMethod; // 'cod' | 'bank' (= JazzCash transfer) | 'card'
   final String paymentStatus; // 'unpaid' | 'paid'
   final String status; // 'pending' | 'confirmed' | 'baking' | 'delivered' | 'cancelled'
   final bool purchasePopupConsent;
@@ -98,10 +100,13 @@ class OrderModel {
   final double total;
   final DateTime createdAt;
 
+  String get fullAddress =>
+      [address, area, city].where((s) => s.isNotEmpty).join(', ');
+
   String get paymentMethodLabel {
     switch (paymentMethod) {
       case 'bank':
-        return 'Bank Transfer / Easypaisa / JazzCash';
+        return 'JazzCash Transfer';
       case 'card':
         return 'Card Payment';
       default:
@@ -116,6 +121,7 @@ class OrderModel {
         'phone': phone,
         'address': address,
         'city': city,
+        'area': area,
         'deliveryNote': deliveryNote,
         'deliveryDate': deliveryDate,
         'deliverySlot': deliverySlot,
@@ -139,6 +145,7 @@ class OrderModel {
       phone: map['phone']?.toString() ?? '',
       address: map['address']?.toString() ?? '',
       city: map['city']?.toString() ?? '',
+      area: map['area']?.toString() ?? '',
       deliveryNote: map['deliveryNote']?.toString() ?? '',
       deliveryDate: map['deliveryDate']?.toString() ?? '',
       deliverySlot: map['deliverySlot']?.toString() ?? '',
