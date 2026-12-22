@@ -27,6 +27,8 @@ class FirebaseBakeryRepository implements IApiRepository {
       _db.collection(AppEndpoints.announcementsCollection);
   CollectionReference<Map<String, dynamic>> get _heroSettings =>
       _db.collection(AppEndpoints.heroSettingsCollection);
+  CollectionReference<Map<String, dynamic>> get _recentPurchases =>
+      _db.collection('recent_purchases');
   CollectionReference<Map<String, dynamic>> get _reviews =>
       _db.collection(AppEndpoints.reviewsCollection);
 
@@ -222,29 +224,41 @@ class FirebaseBakeryRepository implements IApiRepository {
 
   @override
   Future<List<RecentPurchaseModel>> getRecentPurchases() async {
-    final snap = await _orders
-        .where('purchasePopupConsent', isEqualTo: true)
+    // Reads a separate public collection that holds only first name, city and
+    // product — never phone or address (orders are not listable by guests).
+    final snap = await _recentPurchases
+        .orderBy('createdAt', descending: true)
         .limit(8)
         .get();
-    return snap.docs.expand((d) {
-      final o = OrderModel.fromMap(d.data());
-      if (o.items.isEmpty) return <RecentPurchaseModel>[];
-      final first = o.items.first;
-      return [
-        RecentPurchaseModel(
-          firstName: o.customerName.split(' ').first,
-          city: o.city,
-          productName: first.nameSnapshot,
-          productSlug: '',
-          imageUrl: first.imageUrl,
-        ),
-      ];
+    return snap.docs.map((d) {
+      final m = d.data();
+      return RecentPurchaseModel(
+        firstName: m['firstName']?.toString() ?? '',
+        city: m['city']?.toString() ?? '',
+        productName: m['productName']?.toString() ?? '',
+        productSlug: '',
+        imageUrl: m['imageUrl']?.toString() ?? '',
+      );
     }).toList();
   }
 
   @override
   Future<OrderModel> placeOrder(OrderModel order) async {
     await _orders.doc(order.orderNumber).set(order.toMap());
+    if (order.purchasePopupConsent && order.items.isNotEmpty) {
+      final first = order.items.first;
+      try {
+        await _recentPurchases.doc(order.orderNumber).set({
+          'firstName': order.customerName.split(' ').first,
+          'city': order.city,
+          'productName': first.nameSnapshot,
+          'imageUrl': first.imageUrl,
+          'createdAt': order.createdAt.toIso8601String(),
+        });
+      } catch (_) {
+        // Popup data is optional; never fail the order because of it.
+      }
+    }
     return order;
   }
 

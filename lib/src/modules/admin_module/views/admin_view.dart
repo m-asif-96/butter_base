@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/firebase/admin_auth_service.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../controller/admin_controller.dart';
 import '../widgets/admin_categories_tab.dart';
@@ -80,6 +81,13 @@ class AdminView extends GetView<AdminController> {
                           onPressed: controller.viewStorefront,
                           icon: const Icon(Icons.storefront_outlined, size: 17),
                           label: Text(isDesktop ? 'Storefront' : 'Store'),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Sign out',
+                          onPressed: () =>
+                              Get.find<AdminAuthService>().signOut(),
+                          icon: const Icon(Icons.logout_rounded),
                         ),
                       ],
                     ),

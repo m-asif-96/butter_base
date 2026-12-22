@@ -1,7 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../modules/admin_module/bindings/admin_binding.dart';
-import '../../modules/admin_module/views/admin_view.dart';
+import '../../modules/admin_module/views/admin_gate_view.dart';
 import '../../modules/storefront_module/cart_module/bindings/cart_binding.dart';
 import '../../modules/storefront_module/cart_module/views/cart_view.dart';
 import '../../modules/storefront_module/category_module/bindings/category_binding.dart';
@@ -81,7 +81,7 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.admin,
-      page: () => const AdminView(),
+      page: () => const AdminGateView(),
       binding: AdminBinding(),
       transition: Transition.fadeIn,
     ),

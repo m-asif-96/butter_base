@@ -1,34 +1,95 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Public storefront reads
+
+    // Admin = signed-in Firebase Auth user whose UID has a doc in /admins.
+    // Admin docs are created by hand in the Firebase Console only.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function str(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    // ---- Admin registry: user may only check their own entry; nobody writes from the client.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ---- Public catalogue: anyone reads, only admins write.
     match /categories/{docId} {
       allow read: if true;
-      allow write: if true; // TODO: tighten with admin auth or rules before scaling publicly
+      allow write: if isAdmin();
     }
     match /products/{docId} {
       allow read: if true;
-      allow write: if true; // TODO: tighten with admin auth or rules before scaling publicly
+      allow write: if isAdmin();
     }
     match /announcements/{docId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
     match /hero_settings/{docId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
     match /reviews/{docId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
-    // Guest order placement & order confirmation lookup
+
+    // ---- Safe, public "someone just bought" popup data (no phone/address).
+    match /recent_purchases/{docId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['firstName', 'city', 'productName', 'imageUrl', 'createdAt'])
+                    && str(request.resource.data.firstName, 40)
+                    && str(request.resource.data.city, 60)
+                    && str(request.resource.data.productName, 120)
+                    && str(request.resource.data.imageUrl, 1000)
+                    && exists(/databases/$(database)/documents/orders/$(docId));
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- Orders
+    // Guests may create an order and fetch ONE order by its (unguessable) number.
+    // Listing all orders, and changing status/payment, is admin-only.
     match /orders/{orderNumber} {
-      allow read, create, update: if true;
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if request.resource.data.orderNumber == orderNumber
+                    && orderNumber.matches('^BB-[0-9]{4}-[A-Z0-9]{8}$')
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.paymentStatus == 'unpaid'
+                    && request.resource.data.paymentMethod in ['cod', 'bank', 'card']
+                    && str(request.resource.data.customerName, 80)
+                    && str(request.resource.data.phone, 25)
+                    && str(request.resource.data.address, 400)
+                    && str(request.resource.data.city, 60)
+                    && request.resource.data.items is list
+                    && request.resource.data.items.size() > 0
+                    && request.resource.data.items.size() <= 50
+                    && request.resource.data.subtotal is number
+                    && request.resource.data.deliveryFee is number
+                    && request.resource.data.subtotal > 0
+                    && request.resource.data.deliveryFee >= 0
+                    && request.resource.data.total == request.resource.data.subtotal
+                                                     + request.resource.data.deliveryFee;
+      allow update: if isAdmin();
       allow delete: if false;
     }
+
     match /custom_cake_requests/{docId} {
-      allow read, create: if true;
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
