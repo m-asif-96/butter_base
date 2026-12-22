@@ -38,10 +38,25 @@ class AdminProductsTab extends StatelessWidget {
                   ),
                 ),
               ),
-              ElevatedButton.icon(
-                onPressed: () => _openProductDialog(context, null),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add Product'),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: controller.isImporting.value
+                        ? null
+                        : () => _confirmImport(context),
+                    icon: const Icon(Icons.download_rounded, size: 18),
+                    label: Text(controller.isImporting.value
+                        ? 'Importing…'
+                        : 'Import sample menu'),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => _openProductDialog(context, null),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Add Product'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -568,6 +583,32 @@ class AdminProductsTab extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmImport(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import sample menu?'),
+        content: const Text(
+          'This adds the built-in Butter Base categories and products '
+          '(cupcakes, brownies, cakes, cookies, desserts) to your store. '
+          'Sample items with the same ID will be overwritten; your own '
+          'products are kept. You can edit or delete anything afterwards.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await controller.importSampleMenu();
   }
 
   /// Parses "1 lb = 2500, 2 lb = 4500 / 4200" into variants; skips bad entries.

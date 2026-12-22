@@ -51,8 +51,11 @@ class HomeController extends GetxController {
         _api.getCategories(),
         _api.getNewArrivals(limit: 4),
         _api.getFeaturedProducts(limit: 8),
-        _api.getReviews(),
-        _api.getRecentPurchases(),
+        // Optional sections: a failure here must never blank the whole page.
+        _api.getReviews().catchError((_) => <CustomerReviewModel>[]),
+        _api
+            .getRecentPurchases()
+            .catchError((_) => <RecentPurchaseModel>[]),
       ]);
 
       announcement.value = results[0] as AnnouncementModel;

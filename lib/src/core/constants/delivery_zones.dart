@@ -40,7 +40,7 @@ class DeliveryZones {
       ),
       DeliveryZone(
         name: 'DHA / Bahria (Islamabad side)',
-        fee: 400,
+        fee: 350,
         areas: [
           'DHA Phase 1', 'DHA Phase 2', 'Bahria Enclave',
           'Bahria Town Phase 1-6', 'Gulberg Residencia',
@@ -67,7 +67,7 @@ class DeliveryZones {
       ),
       DeliveryZone(
         name: 'Rawalpindi Outer',
-        fee: 400,
+        fee: 350,
         areas: [
           'Bahria Town Phase 7-8', 'DHA Phase 2 (GT Road side)',
           'Adiala Road', 'Gulraiz', 'Media Town', 'PWD Housing',

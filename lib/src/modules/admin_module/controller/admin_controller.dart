@@ -312,6 +312,34 @@ class AdminController extends GetxController {
   }
 
   // Category CRUD
+  final isImporting = false.obs;
+
+  /// Copies the built-in sample menu (categories + products) into Firestore.
+  /// Existing documents with the same IDs are overwritten; others are kept.
+  Future<void> importSampleMenu() async {
+    if (isImporting.value) return;
+    isImporting.value = true;
+    try {
+      final sample = MockBakeryRepository();
+      final cats = await sample.getCategories();
+      final prods = await sample.getAllProducts();
+      for (final c in cats) {
+        await _api.saveCategory(c);
+      }
+      for (final p in prods) {
+        await _api.saveProduct(p);
+      }
+      categories.assignAll(await _api.getCategories());
+      products.assignAll(await _api.getAllProducts());
+      _toast('Imported',
+          '${cats.length} categories and ${prods.length} products added. Edit prices & photos as needed.');
+    } catch (e) {
+      _toast('Import failed', '$e');
+    } finally {
+      isImporting.value = false;
+    }
+  }
+
   Future<void> saveCategory(CategoryModel category) async {
     await _api.saveCategory(category);
     categories.assignAll(await _api.getCategories());

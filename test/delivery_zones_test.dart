@@ -8,7 +8,7 @@ void main() {
 
   test('fee comes from the area zone', () {
     expect(DeliveryZones.feeFor('Islamabad', 'F-7', 2000), 250);
-    expect(DeliveryZones.feeFor('Islamabad', 'Bahria Enclave', 2000), 400);
+    expect(DeliveryZones.feeFor('Islamabad', 'Bahria Enclave', 2000), 350);
     expect(DeliveryZones.feeFor('Rawalpindi', 'Saddar', 2000), 250);
   });
 
